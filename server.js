@@ -34,7 +34,8 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:3000",
   "http://127.0.0.1:5173",
-];
+  process.env.CLIENT_URL,
+].filter(Boolean);
 
 app.use(
   cors({
@@ -167,13 +168,21 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 8080;
 
-if (process.env.NODE_ENV !== "production" &&
-    process.env.NODE_ENV !== "test") {
-  app.listen(PORT, () => {
-    console.log(
-      `Server running on http://localhost:${PORT}`
-    );
-  });
+if (
+  require.main === module &&
+  !process.env.VERCEL &&
+  process.env.NODE_ENV !== "test"
+) {
+  connectDB()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Server running on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error("Failed to start server:", err.message);
+      process.exit(1);
+    });
 }
 
 // Export Express app for Vercel
